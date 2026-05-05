@@ -218,7 +218,7 @@ function StatsView({ data }: { data: any }) {
               <YAxis hide />
               <Tooltip contentStyle={{ background:'#1e2d6b', border:'none', borderRadius:8, color:'#fff', fontSize:11 }} cursor={{ fill:'rgba(14,44,186,0.04)' }} />
               <Bar dataKey="checkins" radius={[6,6,0,0]}>
-                {mockActivity.map((_, i) => (
+                {mockActivity.map((_item: any, i: number) => (
                   <Cell key={i} fill={i === mockActivity.length-1 ? '#ffc840' : '#0e2cba'} fillOpacity={i === mockActivity.length-1 ? 1 : 0.75} />
                 ))}
               </Bar>

@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
       const userId = body.userId || 'user-gerard'
       const logic = await evaluateGameLogic(userId)
       const user = await syncUserProgress(userId)
-      return NextResponse.json({ success: true, user, ...logic })
+      return NextResponse.json({ success: true, ...logic, user })
     }
 
     return NextResponse.json({ error: 'Unsupported resource' }, { status: 400 })
@@ -144,5 +144,5 @@ function groupByDay(checkins: any[]) {
     const label = new Date(c.createdAt).toLocaleDateString('id-ID', { weekday: 'short' })
     if (map.has(label)) map.set(label, (map.get(label) || 0) + 1)
   })
-  return [...map.entries()].map(([name, checkins]) => ({ name, checkins }))
+  return Array.from(map.entries()).map(([name, checkins]) => ({ name, checkins }))
 }
