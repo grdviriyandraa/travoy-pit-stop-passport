@@ -1,0 +1,244 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                String              @id @default(cuid())
+  name              String
+  email             String              @unique
+  avatar            String?
+  tier              UserTier            @default(EXPLORER)
+  totalPoints       Int                 @default(0)
+  currentPoints     Int                 @default(0)
+  level             Int                 @default(1)
+  joinedAt          DateTime            @default(now())
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  checkins          Checkin[]
+  userMissions      UserMission[]
+  userBadges        UserBadge[]
+  redemptions       Redemption[]
+  pointsTransactions PointsTransaction[]
+  passportProgress  PassportProgress[]
+
+  @@map("users")
+}
+
+enum UserTier {
+  EXPLORER
+  TRAVELER
+  NAVIGATOR
+  LEGEND
+}
+
+model RestArea {
+  id          String      @id @default(cuid())
+  name        String
+  km          Int
+  direction   String
+  route       String
+  lat         Float
+  lng         Float
+  type        RestAreaType
+  facilities  String[]
+  description String?
+  imageUrl    String?
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  checkins    Checkin[]
+  missions    Mission[]
+  passportProgress PassportProgress[]
+
+  @@map("rest_areas")
+}
+
+enum RestAreaType {
+  REST_AREA
+  TOLL_GATE
+  SPBU
+  TENANT
+  INTERCHANGE
+}
+
+model Checkin {
+  id         String   @id @default(cuid())
+  userId     String
+  restAreaId String
+  lat        Float
+  lng        Float
+  pointsEarned Int   @default(50)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+  restArea   RestArea @relation(fields: [restAreaId], references: [id])
+
+  @@map("checkins")
+}
+
+model Mission {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  type        MissionType
+  points      Int           @default(100)
+  isDaily     Boolean       @default(false)
+  isActive    Boolean       @default(true)
+  restAreaId  String?
+  iconName    String?
+  expiresAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  restArea    RestArea?     @relation(fields: [restAreaId], references: [id])
+  userMissions UserMission[]
+
+  @@map("missions")
+}
+
+enum MissionType {
+  CHECKIN
+  TOLL_CHECK
+  CCTV_VIEW
+  QR_SCAN
+  PROMO_REDEEM
+  REPORT_ROAD
+  PASSPORT_COMPLETE
+  BADGE_UNLOCK
+}
+
+model UserMission {
+  id          String        @id @default(cuid())
+  userId      String
+  missionId   String
+  status      MissionStatus @default(IN_PROGRESS)
+  completedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        User          @relation(fields: [userId], references: [id])
+  mission     Mission       @relation(fields: [missionId], references: [id])
+
+  @@unique([userId, missionId])
+  @@map("user_missions")
+}
+
+enum MissionStatus {
+  IN_PROGRESS
+  COMPLETED
+  CLAIMED
+}
+
+model Badge {
+  id          String     @id @default(cuid())
+  name        String
+  description String
+  tier        BadgeTier
+  iconName    String
+  condition   String
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  userBadges  UserBadge[]
+
+  @@map("badges")
+}
+
+enum BadgeTier {
+  COMMON
+  RARE
+  EPIC
+  LEGENDARY
+}
+
+model UserBadge {
+  id          String   @id @default(cuid())
+  userId      String
+  badgeId     String
+  unlockedAt  DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id])
+  badge       Badge    @relation(fields: [badgeId], references: [id])
+
+  @@unique([userId, badgeId])
+  @@map("user_badges")
+}
+
+model Reward {
+  id          String       @id @default(cuid())
+  title       String
+  description String
+  type        RewardType
+  pointsCost  Int
+  value       String
+  stock       Int          @default(100)
+  imageUrl    String?
+  isActive    Boolean      @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  redemptions Redemption[]
+
+  @@map("rewards")
+}
+
+enum RewardType {
+  FB_DISCOUNT
+  CASHBACK
+  EMONEY_TOPUP
+  TENANT_VOUCHER
+}
+
+model Redemption {
+  id        String    @id @default(cuid())
+  userId    String
+  rewardId  String
+  code      String    @unique
+  status    RedemptionStatus @default(ACTIVE)
+  redeemedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id])
+  reward    Reward    @relation(fields: [rewardId], references: [id])
+
+  @@map("redemptions")
+}
+
+enum RedemptionStatus {
+  ACTIVE
+  USED
+  EXPIRED
+}
+
+model PointsTransaction {
+  id          String              @id @default(cuid())
+  userId      String
+  amount      Int
+  type        TransactionType
+  description String
+  createdAt   DateTime            @default(now())
+  user        User                @relation(fields: [userId], references: [id])
+
+  @@map("points_transactions")
+}
+
+enum TransactionType {
+  EARN
+  SPEND
+}
+
+model PassportProgress {
+  id         String   @id @default(cuid())
+  userId     String
+  restAreaId String
+  stamped    Boolean  @default(false)
+  stampedAt  DateTime?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+  restArea   RestArea @relation(fields: [restAreaId], references: [id])
+
+  @@unique([userId, restAreaId])
+  @@map("passport_progress")
+}
